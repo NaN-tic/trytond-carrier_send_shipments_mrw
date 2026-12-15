@@ -1,29 +1,16 @@
-Installing trytond-carrier_send_shipments_mrw
-=============================================
+Installing the MRW shipping module for Tryton 8.0
+=================================================
 
-Prerequisites
--------------
+Use Python 3.10 or later and the virtual environment of your Tryton 8.0
+server. Make sure pip can access the NaN·tic 8.0 packages listed in
+tryton.cfg, or install them from their source directories first.
 
- * Python 2.6 or later (http://www.python.org/)
- * trytond (http://www.tryton.org/)
+From the directory containing this module's setup.py, run
 
-Installation
-------------
+    python -m pip install . requests
 
-Once you've downloaded and unpacked the trytond_carrier_send_shipments_mrw
-source release, enter the directory where the archive was unpacked, and run:
+The module requires the MRW client (mrw >= 0.0.6), which pip installs
+as a dependency. The client also imports requests.
 
-    python setup.py install
-
-Note that you may need administrator/root privileges for this step, as
-this command will by default attempt to install module to the Python
-site-packages directory on your system.
-
-For advanced options, please refer to the easy_install and/or the distutils
-documentation:
-
-  http://peak.telecommunity.com/DevCenter/EasyInstall
-  http://docs.python.org/inst/inst.html
-
-To use without installation, extract the archive into ``trytond/modules`` with
-the directory name carrier_send_shipments_mrw.
+In Tryton, update the module list and activate carrier_send_shipments_mrw.
+See README for the MRW account settings.
