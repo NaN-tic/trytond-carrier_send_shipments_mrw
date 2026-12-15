@@ -9,7 +9,12 @@ import os
 import io
 from configparser import ConfigParser
 
-MODULE2PREFIX = {}
+MODULE2PREFIX = {
+    'carrier_send_shipments': 'nantic',
+    'party_identifier': 'nantic',
+    'stock_delivery': 'nantic',
+    'stock_valued': 'nantic',
+    }
 
 
 def read(fname):
@@ -27,7 +32,7 @@ def get_require_version(name):
     return require
 
 config = ConfigParser()
-config.readfp(open('tryton.cfg'))
+config.read('tryton.cfg')
 info = dict(config.items('tryton'))
 for key in ('depends', 'extras_depend', 'xml'):
     if key in info:
@@ -36,17 +41,16 @@ version = info.get('version', '0.0.1')
 major_version, minor_version, _ = version.split('.', 2)
 major_version = int(major_version)
 minor_version = int(minor_version)
-name = 'trytonzz_carrier_send_shipments_mrw'
-download_url = 'https://bitbucket.org/zikzakmedia/trytond-carrier_send_shipments_mrw'
+name = 'nantic_carrier_send_shipments_mrw'
+download_url = 'https://github.com/NaN-tic/trytond-carrier_send_shipments_mrw'
 
-requires = []
+requires = ['mrw>=0.0.6']
 for dep in info.get('depends', []):
     if not re.match(r'(ir|res)(\W|$)', dep):
         prefix = MODULE2PREFIX.get(dep, 'trytond')
         requires.append(get_require_version('%s_%s' % (prefix, dep)))
 requires.append(get_require_version('trytond'))
 
-tests_require = []
 dependency_links = []
 if minor_version % 2:
     # Add development index for testing with proteus
@@ -56,9 +60,9 @@ setup(name=name,
     version=version,
     description='Tryton Carrier Send Shipments Mrw Module',
     long_description=read('README'),
-    author='Zikzakmedia SL',
-    author_email='zikzak@zikzakmedia.com',
-    url='https://bitbucket.org/zikzakmedia/',
+    author='NaN·tic',
+    author_email='info@nan-tic.com',
+    url='https://www.nan-tic.com/',
     download_url=download_url,
     keywords='',
     package_dir={'trytond.modules.carrier_send_shipments_mrw': '.'},
@@ -93,10 +97,7 @@ setup(name=name,
         'Natural Language :: Slovenian',
         'Natural Language :: Spanish',
         'Operating System :: OS Independent',
-        'Programming Language :: Python :: 2.7',
-        'Programming Language :: Python :: 3.3',
-        'Programming Language :: Python :: 3.4',
-        'Programming Language :: Python :: 3.5',
+        'Programming Language :: Python :: 3',
         'Programming Language :: Python :: Implementation :: CPython',
         'Programming Language :: Python :: Implementation :: PyPy',
         'Topic :: Office/Business',
@@ -109,8 +110,5 @@ setup(name=name,
     [trytond.modules]
     carrier_send_shipments_mrw = trytond.modules.carrier_send_shipments_mrw
     """,
-    test_suite='tests',
-    test_loader='trytond.test_loader:Loader',
-    tests_require=tests_require,
-    use_2to3=True,
+    python_requires='>=3.10',
     )

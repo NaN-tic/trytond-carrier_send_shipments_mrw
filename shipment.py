@@ -1,14 +1,17 @@
-# This file is part of the carrier_send_shipments module for Tryton.
+# This file is part of the carrier_send_shipments_mrw module for Tryton.
 # The COPYRIGHT file at the top level of this repository contains
 # the full copyright notices and license terms.
-from trytond.pool import Pool, PoolMeta
-from trytond.transaction import Transaction
-from trytond.i18n import gettext
-from trytond.exceptions import UserError
-from mrw.picking import Picking
-from trytond.modules.carrier_send_shipments.tools import unaccent, unspaces
+import binascii
 import logging
 import tempfile
+from xml.parsers.expat import ExpatError
+
+from trytond.exceptions import UserError
+from trytond.i18n import gettext
+from trytond.model import fields
+from trytond.modules.carrier_send_shipments.tools import unaccent, unspaces
+from trytond.pool import Pool, PoolMeta
+from trytond.transaction import Transaction
 
 logger = logging.getLogger(__name__)
 
@@ -18,162 +21,137 @@ class ShipmentOut(metaclass=PoolMeta):
 
     @classmethod
     def send_mrw(cls, api, shipments):
-        '''
-        Send shipments out to mrw
-        :param api: obj
-        :param shipments: list
-        Return references, labels, errors
-        '''
         pool = Pool()
         CarrierApi = pool.get('carrier.api')
-        ShipmentOut = pool.get('stock.shipment.out')
-        Uom = pool.get('product.uom')
         Date = pool.get('ir.date')
 
         references = []
         labels = []
         errors = []
-
         default_service = CarrierApi.get_default_carrier_service(api)
+        phones = {}
         for shipment in shipments:
-            if not shipment.customer_phone_numbers:
-                raise UserError(
-                    gettext('carrier_send_shipments_mrw.msg_no_customer_phone',
-                         name=shipment.number))
-        with Picking(api.username, api.password, api.mrw_franchise, api.mrw_subscriber,
-                api.mrw_department, timeout=api.timeout, debug=api.debug) as picking_api:
-            for shipment in shipments:
-                service = shipment.carrier_service or shipment.carrier.service or default_service
-                if not service:
-                    message = gettext('carrier_send_shipments_mrw.msg_mrw_add_services')
-                    errors.append(message)
-                    continue
+            address = shipment.delivery_address
+            mechanism = address.contact_mechanism_get({'mobile', 'phone'})
+            phone = unspaces(mechanism.value if mechanism else '')
+            if not phone:
+                raise UserError(gettext(
+                        'carrier_send_shipments_mrw.msg_no_customer_phone',
+                        name=shipment.number))
+            phones[shipment] = phone
 
-                if api.reference_origin and hasattr(shipment, 'origin'):
-                    code = shipment.origin and shipment.origin.rec_name or shipment.number
-                else:
-                    code = shipment.number
+        client = api.mrw_client()
+        for shipment in shipments:
+            service = (shipment.carrier_service or shipment.carrier.service
+                or default_service)
+            if not service:
+                errors.append(gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_add_services'))
+                continue
 
-                notes = ''
-                if shipment.carrier_notes:
-                    notes = '%s\n' % shipment.carrier_notes
+            code = shipment.number
+            if api.reference_origin and shipment.origin:
+                code = shipment.origin.rec_name
+            address = shipment.delivery_address
+            contact = unaccent(address.party_name or shipment.customer.name)
+            data = {
+                'via': unaccent(address.street),
+                'codigo_postal': address.postal_code,
+                'poblacion': unaccent(address.city),
+                'nif': shipment.customer.identifier_code,
+                'nombre': unaccent(shipment.customer.name),
+                'telefono': phones[shipment],
+                'contacto': contact,
+                'atencion_de': contact,
+                'observaciones': unaccent(shipment.carrier_note),
+                'fecha': Date.today().strftime('%d/%m/%Y'),
+                'referencia': code,
+                'codigo_servicio': str(service.code),
+                'bultos': shipment.number_packages or 1,
+                }
+            if api.weight:
+                data['peso'] = str(max(1, round(shipment.carrier_weight or 0)))
+            if getattr(shipment, 'carrier_cashondelivery', False):
+                price = shipment.carrier_cashondelivery_price
+                data['reembolso'] = 'O'
+                data['importe_reembolso'] = str(price).replace('.', ',')
 
-                packages = shipment.number_packages
-                if not packages or packages == 0:
-                    packages = 1
-
-                data = {}
-                #~ data['codigo_direccion'] = ''
-                #~ data['codigo_via'] = ''
-                data['via'] = unaccent(shipment.delivery_address.street)
-                #~ data['numero'] = ''
-                #~ data['resto'] = ''
-                data['codigo_postal'] = shipment.delivery_address.postal_code
-                data['poblacion'] = unaccent(shipment.delivery_address.city)
-                #~ data['provincia'] = ''
-                data['nif'] = shipment.customer.identifier_code
-                data['nombre'] = unaccent(shipment.customer.name)
-                data['telefono'] = unspaces(shipment.customer_phone_numbers)
-                data['contacto'] = unaccent(shipment.delivery_address.name
-                        or shipment.customer.name)
-                data['atencion_de'] = unaccent((shipment.delivery_address.name
-                        or shipment.customer.name))
-                data['observaciones'] = unaccent(notes)
-                data['fecha'] = Date.today().strftime("%d/%m/%Y")
-                data['referencia'] = code
-                data['codigo_servicio'] = str(service.code)
-                data['bultos'] = packages
-
-                if api.weight and hasattr(shipment, 'weight_func'):
-                    weight = shipment.weight_func
-                    weight = 1 if weight == 0.0 else weight
-
-                    if api.weight_api_unit:
-                        if shipment.weight_uom:
-                            weight = Uom.compute_qty(
-                                shipment.weight_uom, weight, api.weight_api_unit)
-                        elif api.weight_unit:
-                            weight = Uom.compute_qty(
-                                api.weight_unit, weight, api.weight_api_unit)
-
-                    # weight is integer value, not float
-                    weight = int(round(weight))
-                    weight = 1 if weight == 0 else weight
-                    data['peso'] = str(weight)
-
-                if shipment.carrier_cashondelivery:
-                    price_ondelivery = shipment.carrier_cashondelivery_price
-                    data['reembolso'] = 'O'
-                    data['importe_reembolso'] = str(price_ondelivery).replace(".", ",")
-                # Send shipment data to carrier
-                reference, error = picking_api.create(data)
-
-                if reference:
-                    cls.write([shipment], {
-                        'carrier_tracking_ref': reference,
-                        'carrier_service': service,
-                        'carrier_delivery': True,
-                        'carrier_send_date': ShipmentOut.get_carrier_date(),
-                        'carrier_send_employee': ShipmentOut.get_carrier_employee() or None,
-                        })
-                    logger.info('Send shipment %s' % (shipment.number))
-                    references.append(shipment.number)
-                else:
-                    logger.error('Not send shipment %s.' % (shipment.number))
-
+            try:
+                reference, error = client.create(data)
+            except (ExpatError, LookupError, AttributeError):
+                # MRW also fails when NumeroEnvio is missing or empty.
+                logger.exception('Invalid MRW response for %s', shipment.number)
+                errors.append(gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_invalid_response',
+                        name=shipment.rec_name))
+                continue
+            if not reference:
                 if error:
-                    message = gettext('carrier_send_shipments_mrw.msg_mrw_not_send_error',
-                        name=shipment.rec_name,
-                        error=error)
-                    logger.error(message)
-                    errors.append(message)
+                    message = gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_not_send_error',
+                        name=shipment.rec_name, error=error)
+                else:
+                    message = gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_not_send',
+                        name=shipment.rec_name)
+                logger.error(message)
+                errors.append(message)
+                continue
 
-                labels += cls.print_labels_mrw(api, [shipment])
-                if labels:
-                    cls.write(shipments, {'carrier_printed': True})
+            cls.write([shipment], {
+                    'carrier_tracking_ref': reference,
+                    'carrier_tracking_label': None,
+                    'carrier_printed': False,
+                    'carrier_service': service.id,
+                    'carrier_delivery': True,
+                    'carrier_send_date': cls.get_carrier_date(),
+                    'carrier_send_employee': cls.get_carrier_employee() or None,
+                    })
+            references.append(shipment.number)
+            shipment_labels = cls.print_labels_mrw(api, [shipment])
+            if shipment_labels:
+                labels.extend(shipment_labels)
+            else:
+                errors.append(gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_not_label',
+                        name=shipment.rec_name))
 
         return references, labels, errors
 
     @classmethod
     def print_labels_mrw(cls, api, shipments):
-        '''
-        Get labels from shipments out from MRW
-        '''
         labels = []
         dbname = Transaction().database.name
-
-        with Picking(api.username, api.password, api.mrw_franchise, api.mrw_subscriber,
-                api.mrw_department, timeout=api.timeout, debug=api.debug) as picking_api:
-            for shipment in shipments:
-                if not shipment.carrier_tracking_ref:
-                    logger.error(
-                        'Shipment %s has not been sent by MRW.'
-                        % (shipment.number))
-                    continue
-
-                reference = shipment.carrier_tracking_ref
-
-                data = {}
-                data['numero'] = reference
-
-                label = picking_api.label(data)
-                if not label:
-                    logger.error(
-                        'Label for shipment %s is not available from MRW.'
-                        % shipment.number)
-                    continue
+        for shipment in shipments:
+            for label in cls.get_labels_mrw(api, [shipment]):
                 with tempfile.NamedTemporaryFile(
-                        prefix='%s-mrw-%s-' % (dbname, reference),
+                        prefix='%s-mrw-%s-' % (
+                            dbname, shipment.carrier_tracking_ref),
                         suffix='.pdf', delete=False) as temp:
-                    temp.write(label) # Envialia PDF file
-                logger.info(
-                    'Generated tmp label %s' % (temp.name))
-                temp.close()
+                    temp.write(label)
+                cls.write([shipment], {
+                        'carrier_tracking_label': fields.Binary.cast(label),
+                        'carrier_printed': True,
+                        })
                 labels.append(temp.name)
-
         return labels
 
     @classmethod
     def get_labels_mrw(cls, api, shipments):
-        labels = cls.print_labels_mrw(api, shipments)
+        labels = []
+        client = api.mrw_client()
+        for shipment in shipments:
+            reference = shipment.carrier_tracking_ref
+            if not reference:
+                logger.error('Missing MRW reference for %s', shipment.number)
+                continue
+            try:
+                label = client.label({'numero': reference})
+            except (ExpatError, binascii.Error, ValueError):
+                logger.exception('Invalid MRW label for %s', shipment.number)
+                continue
+            if label:
+                labels.append(label)
+            else:
+                logger.error('Missing MRW label for %s', shipment.number)
         return labels

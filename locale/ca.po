@@ -26,6 +26,43 @@ msgctxt "help:carrier.api,mrw_subscriber:"
 msgid "MRW subscriber"
 msgstr "Subscriptor MRW"
 
+msgctxt "model:ir.message,text:msg_mrw_add_services"
+msgid "Select a service or default service in MRW API"
+msgstr ""
+"Seleccioneu un servei o configureu-ne un de predeterminat a l’API de MRW."
+
+msgctxt "model:ir.message,text:msg_mrw_invalid_response"
+msgid ""
+"Invalid MRW response for shipment \"%(name)s\". Check with MRW before "
+"resending."
+msgstr ""
+"La resposta de MRW per a l’albarà \"%(name)s\" no és vàlida. Comproveu "
+"l’enviament amb MRW abans de tornar-lo a enviar."
+
+msgctxt "model:ir.message,text:msg_mrw_not_label"
+msgid "Not available \"%(name)s\" label from MRW"
+msgstr "L’etiqueta de MRW de l’albarà \"%(name)s\" no està disponible."
+
+msgctxt "model:ir.message,text:msg_mrw_not_manifest"
+msgid "Manifest not available"
+msgstr "El manifest no està disponible."
+
+msgctxt "model:ir.message,text:msg_mrw_not_send"
+msgid "Not send shipment %(name)s"
+msgstr "No s’ha enviat l’albarà %(name)s."
+
+msgctxt "model:ir.message,text:msg_mrw_not_send_error"
+msgid "Not send shipment %(name)s. %(error)s"
+msgstr "No s’ha enviat l’albarà %(name)s. %(error)s"
+
+msgctxt "model:ir.message,text:msg_mrw_test_connection"
+msgid "%(message)s"
+msgstr "%(message)s"
+
+msgctxt "model:ir.message,text:msg_no_customer_phone"
+msgid "Shipment \"%(name)s\" has no customer phone number"
+msgstr "L’albarà \"%(name)s\" no té cap telèfon de client."
+
 msgctxt "view:carrier.api:"
 msgid "MRW"
 msgstr "MRW"

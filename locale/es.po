@@ -26,6 +26,43 @@ msgctxt "help:carrier.api,mrw_subscriber:"
 msgid "MRW subscriber"
 msgstr "Subscriptor MRW"
 
+msgctxt "model:ir.message,text:msg_mrw_add_services"
+msgid "Select a service or default service in MRW API"
+msgstr ""
+"Seleccione un servicio o configure uno predeterminado en la API de MRW."
+
+msgctxt "model:ir.message,text:msg_mrw_invalid_response"
+msgid ""
+"Invalid MRW response for shipment \"%(name)s\". Check with MRW before "
+"resending."
+msgstr ""
+"La respuesta de MRW para el albarán \"%(name)s\" no es válida. Compruebe el "
+"envío con MRW antes de volver a enviarlo."
+
+msgctxt "model:ir.message,text:msg_mrw_not_label"
+msgid "Not available \"%(name)s\" label from MRW"
+msgstr "La etiqueta de MRW del albarán \"%(name)s\" no está disponible."
+
+msgctxt "model:ir.message,text:msg_mrw_not_manifest"
+msgid "Manifest not available"
+msgstr "El manifiesto no está disponible."
+
+msgctxt "model:ir.message,text:msg_mrw_not_send"
+msgid "Not send shipment %(name)s"
+msgstr "No se ha enviado el albarán %(name)s."
+
+msgctxt "model:ir.message,text:msg_mrw_not_send_error"
+msgid "Not send shipment %(name)s. %(error)s"
+msgstr "No se ha enviado el albarán %(name)s. %(error)s"
+
+msgctxt "model:ir.message,text:msg_mrw_test_connection"
+msgid "%(message)s"
+msgstr "%(message)s"
+
+msgctxt "model:ir.message,text:msg_no_customer_phone"
+msgid "Shipment \"%(name)s\" has no customer phone number"
+msgstr "El albarán \"%(name)s\" no tiene teléfono de cliente."
+
 msgctxt "view:carrier.api:"
 msgid "MRW"
 msgstr "MRW"

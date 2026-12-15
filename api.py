@@ -6,7 +6,7 @@ from trytond.pool import PoolMeta
 from trytond.pyson import Eval, Not, Equal
 from trytond.i18n import gettext
 from trytond.exceptions import UserError
-from mrw.picking import API
+from mrw.picking import Picking
 
 
 class CarrierApi(metaclass=PoolMeta):
@@ -33,14 +33,15 @@ class CarrierApi(metaclass=PoolMeta):
                     'invisible': Not(Equal(Eval('method'), 'mrw')),
                     })]
 
+    def mrw_client(self):
+        return Picking(
+            self.username, self.password, self.mrw_franchise,
+            self.mrw_subscriber, self.mrw_department,
+            timeout=self.timeout, debug=self.debug)
+
     @classmethod
     def test_mrw(cls, api):
-        'Test MRW connection'
-        message = 'Connection unknown result'
-
-        with API(api.username, api.password, api.mrw_franchise,
-                api.mrw_subscriber, api.mrw_department, debug=api.debug) as mrw_api:
-            message = mrw_api.test_connection()
+        message = api.mrw_client().test_connection()
         raise UserError(gettext(
                 'carrier_send_shipments_mrw.msg_mrw_test_connection',
                 message=message))
