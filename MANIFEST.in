@@ -1,6 +1,5 @@
 include INSTALL
 include README
-include TODO
 include CHANGELOG
 include COPYRIGHT
 include LICENSE
@@ -8,4 +7,5 @@ include tryton.cfg
 include view/*.xml
 include *.xml
 include locale/*.po
-include doc/*
+recursive-include doc *.rst
+include tox.ini

@@ -1,43 +1,32 @@
-trytond-carrier_send_shipments_mrw
-==================================
+MRW shipping for Tryton 8.0
+===========================
 
-The carrier_send_shipments_mrw module of the Tryton application platform.
+This module sends outgoing shipments to MRW, records the tracking
+reference on each shipment and downloads shipping labels in PDF format.
 
-Installing
-----------
+Setup
+-----
 
-See INSTALL
+Follow INSTALL to install and activate the module.
 
-Support
+Create a carrier API configuration with MRW as the method. Enter the
+username, password, franchise and subscriber supplied by MRW. Enter the
+department if your account uses one.
+
+Link the configuration to the carrier and add the MRW services available
+under your contract. Select a default service or choose a service on the
+carrier or shipment. Use PDF for label printing.
+
+Before sending a shipment, check that the delivery address or its party
+has a phone or mobile number.
+
+Project
 -------
 
-For more information or if you encounter any problems with this module,
-please contact the programmers at
+Source and issue tracker
+    https://github.com/NaN-tic/trytond-carrier_send_shipments_mrw
 
-  Zikzakmedia
-  --------------
-  website: http://www.zikzakmedia.com/
-  email: zikzak@zikzakmedia.com
+Tryton
+    https://www.tryton.org/
 
-If you encounter any problems with Tryton, please don't hesitate to ask
-questions on the Tryton bug tracker, mailing list, wiki or IRC channel:
-
-  http://bugs.tryton.org/
-  http://groups.tryton.org/
-  http://wiki.tryton.org/
-  irc://irc.freenode.net/tryton
-
-License
--------
-
-See LICENSE
-
-Copyright
----------
-
-See COPYRIGHT
-
-
-For more information please visit the Tryton web site:
-
-  http://www.tryton.org/
+See LICENSE and COPYRIGHT for licensing and copyright information.
