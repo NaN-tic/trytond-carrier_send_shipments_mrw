@@ -13,6 +13,9 @@ Create a carrier API configuration with MRW as the method. Enter the
 username, password, franchise and subscriber supplied by MRW. Enter the
 department if your account uses one.
 
+Enable Debug for the MRW test service. With Debug disabled, shipments go
+to production. The carrier URL field is not used for MRW.
+
 Link the configuration to the carrier and add the MRW services available
 under your contract. Select a default service or choose a service on the
 carrier or shipment. Use PDF for label printing.

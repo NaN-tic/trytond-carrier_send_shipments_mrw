@@ -5,6 +5,7 @@ include COPYRIGHT
 include LICENSE
 include tryton.cfg
 include view/*.xml
+include template/*.xml
 include *.xml
 include locale/*.po
 recursive-include doc *.rst
