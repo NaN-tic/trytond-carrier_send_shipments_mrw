@@ -14,6 +14,18 @@ msgctxt "field:carrier.api,mrw_subscriber:"
 msgid "Subscriber"
 msgstr "Subscriptor"
 
+msgctxt "field:stock.shipment.out,mrw_message:"
+msgid "MRW Message"
+msgstr "Mensaje de MRW"
+
+msgctxt "field:stock.shipment.out,mrw_pending:"
+msgid "Check with MRW"
+msgstr "Pendiente de comprobar con MRW"
+
+msgctxt "field:stock.shipment.out,mrw_request_number:"
+msgid "MRW Request Number"
+msgstr "Número de solicitud de MRW"
+
 msgctxt "help:carrier.api,mrw_department:"
 msgid "MRW department"
 msgstr "Departamento MRW"
@@ -26,18 +38,18 @@ msgctxt "help:carrier.api,mrw_subscriber:"
 msgid "MRW subscriber"
 msgstr "Subscriptor MRW"
 
+msgctxt "help:stock.shipment.out,mrw_pending:"
+msgid "Clear only after checking the shipment with MRW."
+msgstr "Desmarque esta casilla solo después de comprobar el envío con MRW."
+
+msgctxt "model:ir.message,text:msg_mrw_accepted"
+msgid "MRW accepted the request for shipment \"%(name)s\" without a tracking number. Check with MRW before resending."
+msgstr "MRW ha aceptado la solicitud del albarán \"%(name)s\" sin número de seguimiento. Consulte con MRW antes de reenviarlo."
+
 msgctxt "model:ir.message,text:msg_mrw_add_services"
 msgid "Select a service or default service in MRW API"
 msgstr ""
 "Seleccione un servicio o configure uno predeterminado en la API de MRW."
-
-msgctxt "model:ir.message,text:msg_mrw_invalid_response"
-msgid ""
-"Invalid MRW response for shipment \"%(name)s\". Check with MRW before "
-"resending."
-msgstr ""
-"La respuesta de MRW para el albarán \"%(name)s\" no es válida. Compruebe el "
-"envío con MRW antes de volver a enviarlo."
 
 msgctxt "model:ir.message,text:msg_mrw_not_label"
 msgid "Not available \"%(name)s\" label from MRW"
@@ -54,6 +66,10 @@ msgstr "No se ha enviado el albarán %(name)s."
 msgctxt "model:ir.message,text:msg_mrw_not_send_error"
 msgid "Not send shipment %(name)s. %(error)s"
 msgstr "No se ha enviado el albarán %(name)s. %(error)s"
+
+msgctxt "model:ir.message,text:msg_mrw_pending"
+msgid "Shipment \"%(name)s\" is pending verification. Check with MRW before resending."
+msgstr "El albarán \"%(name)s\" está pendiente de comprobación. Consulte con MRW antes de reenviarlo."
 
 msgctxt "model:ir.message,text:msg_mrw_test_connection"
 msgid "%(message)s"
