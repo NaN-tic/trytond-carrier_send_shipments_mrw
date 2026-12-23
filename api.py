@@ -6,7 +6,8 @@ from trytond.pool import PoolMeta
 from trytond.pyson import Eval, Not, Equal
 from trytond.i18n import gettext
 from trytond.exceptions import UserError
-from mrw.picking import Picking
+
+from .utils import MRWClient
 
 
 class CarrierApi(metaclass=PoolMeta):
@@ -34,7 +35,7 @@ class CarrierApi(metaclass=PoolMeta):
                     })]
 
     def mrw_client(self):
-        return Picking(
+        return MRWClient(
             self.username, self.password, self.mrw_franchise,
             self.mrw_subscriber, self.mrw_department,
             timeout=self.timeout, debug=self.debug)

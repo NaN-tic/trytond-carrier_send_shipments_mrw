@@ -44,7 +44,7 @@ minor_version = int(minor_version)
 name = 'nantic_carrier_send_shipments_mrw'
 download_url = 'https://github.com/NaN-tic/trytond-carrier_send_shipments_mrw'
 
-requires = ['mrw>=0.0.6']
+requires = ['Genshi', 'requests']
 for dep in info.get('depends', []):
     if not re.match(r'(ir|res)(\W|$)', dep):
         prefix = MODULE2PREFIX.get(dep, 'trytond')
@@ -73,7 +73,7 @@ setup(name=name,
     package_data={
         'trytond.modules.carrier_send_shipments_mrw': (info.get('xml', [])
             + ['tryton.cfg', 'view/*.xml', 'locale/*.po', '*.odt',
-                'icons/*.svg', 'tests/*.rst']),
+                'icons/*.svg', 'template/*.xml', 'tests/*.rst']),
         },
     classifiers=[
         'Development Status :: 5 - Production/Stable',
