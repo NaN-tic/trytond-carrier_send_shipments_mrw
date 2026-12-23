@@ -12,6 +12,9 @@ this repository contains the full copyright notices and license terms. -->
         <record model="ir.message" id="msg_mrw_not_send_error">
             <field name="text">Not send shipment %(name)s. %(error)s</field>
         </record>
+        <record model="ir.message" id="msg_mrw_invalid_postal_code">
+            <field name="text">MRW cannot use postal code "%(code)s" for %(country)s on shipment "%(name)s".</field>
+        </record>
         <record model="ir.message" id="msg_mrw_not_label">
             <field name="text">Not available "%(name)s" label from MRW</field>
         </record>
@@ -26,6 +29,9 @@ this repository contains the full copyright notices and license terms. -->
         </record>
         <record model="ir.message" id="msg_mrw_pending">
             <field name="text">Shipment "%(name)s" is pending verification. Check with MRW before resending.</field>
+        </record>
+        <record model="ir.message" id="msg_mrw_unsupported_country">
+            <field name="text">MRW shipment "%(name)s" requires a destination in Spain, Portugal, Andorra or Gibraltar.</field>
         </record>
         <record model="ir.message" id="msg_no_customer_phone">
             <field name="text">Shipment "%(name)s" has no customer phone number</field>

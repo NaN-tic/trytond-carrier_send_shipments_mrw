@@ -14,6 +14,11 @@ from genshi.template import TemplateLoader
 SHIPMENT_NUMBER = re.compile(r'[A-Za-z0-9]{12}')
 REQUEST_NUMBER = re.compile(r'[A-Za-z0-9]{28}')
 
+SUPPORTED_COUNTRIES = {'ES', 'PT', 'AD', 'GI'}
+
+# SAGEC v4.6 (p. 9) requires the same postal code for all Gibraltar addresses.
+GIBRALTAR_POSTAL_CODE = '00010'
+
 loader = TemplateLoader(
     os.path.join(os.path.dirname(__file__), 'template'),
     auto_reload=True)
@@ -21,6 +26,22 @@ loader = TemplateLoader(
 
 class MRWError(ValueError):
     """Transport or protocol error safe to display to the caller."""
+
+
+def mrw_postal_code(country, postal_code):
+    """Return the SAGEC delivery code or None for an invalid format."""
+    if country == 'GI':
+        return GIBRALTAR_POSTAL_CODE
+    code = (postal_code or '').strip().upper()
+    if country and code.startswith(country):
+        code = code.removeprefix(country).lstrip('- ')
+    if country == 'ES' and re.fullmatch(r'[0-9]{5}', code):
+        return code
+    if country == 'PT' and re.fullmatch(r'[0-9]{4}(?:[- ]?[0-9]{3})?', code):
+        return code[:4]
+    if country == 'AD' and re.fullmatch(r'[0-9]{3,5}', code):
+        return code.zfill(5)
+    return None
 
 
 def _soap_body(content, status):
@@ -185,7 +206,8 @@ class MRWClient:
             'resto': data.get('resto', ''),
             'codigo_postal': data.get('codigo_postal', ''),
             'poblacion': data.get('poblacion', ''),
-            'provincia': data.get('provincia', ''),
+            'estado': data.get('estado', ''),
+            'codigo_pais': data.get('codigo_pais', ''),
             'nif': data.get('nif', ''),
             'nombre': data.get('nombre', ''),
             'telefono': data.get('telefono', ''),

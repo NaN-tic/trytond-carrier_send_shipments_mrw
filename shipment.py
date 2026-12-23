@@ -14,7 +14,9 @@ from trytond.pool import Pool, PoolMeta
 from trytond.pyson import Bool, Eval
 from trytond.transaction import Transaction
 
-from .utils import MRWError, REQUEST_NUMBER, SHIPMENT_NUMBER
+from .utils import (
+    MRWError, REQUEST_NUMBER, SHIPMENT_NUMBER, SUPPORTED_COUNTRIES,
+    mrw_postal_code)
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +53,7 @@ class ShipmentOut(metaclass=PoolMeta):
         labels = []
         errors = []
         default_service = CarrierApi.get_default_carrier_service(api)
-        phones = {}
+        destinations = {}
         for shipment in shipments:
             if shipment.mrw_pending:
                 errors.append(gettext(
@@ -59,16 +61,29 @@ class ShipmentOut(metaclass=PoolMeta):
                         name=shipment.rec_name))
                 continue
             address = shipment.delivery_address
+            country = address.country.code if address.country else None
+            if country not in SUPPORTED_COUNTRIES:
+                errors.append(gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_unsupported_country',
+                        name=shipment.rec_name))
+                continue
+            postal_code = mrw_postal_code(country, address.postal_code)
+            if not postal_code:
+                errors.append(gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_invalid_postal_code',
+                        name=shipment.rec_name, country=country,
+                        code=address.postal_code or ''))
+                continue
             mechanism = address.contact_mechanism_get({'mobile', 'phone'})
             phone = unspaces(mechanism.value if mechanism else '')
             if not phone:
                 raise UserError(gettext(
                         'carrier_send_shipments_mrw.msg_no_customer_phone',
                         name=shipment.number))
-            phones[shipment] = phone
+            destinations[shipment] = country, postal_code, phone
 
         client = api.mrw_client()
-        for shipment, phone in phones.items():
+        for shipment, (country, postal_code, phone) in destinations.items():
             service = (shipment.carrier_service or shipment.carrier.service
                 or default_service)
             if not service:
@@ -83,8 +98,11 @@ class ShipmentOut(metaclass=PoolMeta):
             contact = unaccent(address.party_name or shipment.customer.name)
             data = {
                 'via': unaccent(address.street),
-                'codigo_postal': address.postal_code,
+                'codigo_postal': postal_code,
                 'poblacion': unaccent(address.city),
+                'estado': (unaccent(address.subdivision.name)
+                    if address.subdivision else ''),
+                'codigo_pais': country,
                 'nif': shipment.customer.identifier_code,
                 'nombre': unaccent(shipment.customer.name),
                 'telefono': phone,

@@ -20,7 +20,8 @@
                   <mrw:Resto>${resto}</mrw:Resto>
                   <mrw:CodigoPostal>${codigo_postal}</mrw:CodigoPostal>
                   <mrw:Poblacion>${poblacion}</mrw:Poblacion>
-                  <mrw:Provincia>${provincia}</mrw:Provincia>
+                  <mrw:Estado py:if="estado">${estado}</mrw:Estado>
+                  <mrw:CodigoPais py:if="codigo_pais">${codigo_pais}</mrw:CodigoPais>
                 </mrw:Direccion>
                <mrw:Nif>${nif}</mrw:Nif>
                <mrw:Nombre>${nombre}</mrw:Nombre>
