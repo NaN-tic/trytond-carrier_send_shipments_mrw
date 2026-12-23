@@ -14,7 +14,7 @@ username, password, franchise and subscriber supplied by MRW. Enter the
 department if your account uses one.
 
 Enable Debug for the MRW test service. With Debug disabled, shipments go
-to production. The carrier URL field is not used for MRW.
+to production. The read-only URL field shows the selected MRW endpoint.
 
 Link the configuration to the carrier and add the MRW services available
 under your contract. Select a default service or choose a service on the

@@ -11,9 +11,6 @@ from xml.etree import ElementTree
 import requests
 from genshi.template import TemplateLoader
 
-PRODUCTION_URL = 'https://sagec.mrw.es/MRWEnvio.asmx'
-TEST_URL = 'https://sagec-test.mrw.es/MRWEnvio.asmx'
-
 loader = TemplateLoader(
     os.path.join(os.path.dirname(__file__), 'template'),
     auto_reload=True)
@@ -58,9 +55,9 @@ def _weight(value):
 class MRWClient:
     """SAGEC shipment and label operations."""
 
-    def __init__(self, username, password, franchise, subscriber, department,
-            timeout=None, debug=False, url=None):
-        self.url = url or (TEST_URL if debug else PRODUCTION_URL)
+    def __init__(self, url, username, password, franchise, subscriber,
+            department, timeout=None):
+        self.url = url
         self.timeout = timeout
         self.auth = {
             'username': username,
