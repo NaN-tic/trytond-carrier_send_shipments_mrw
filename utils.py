@@ -11,6 +11,9 @@ from xml.etree import ElementTree
 import requests
 from genshi.template import TemplateLoader
 
+SHIPMENT_NUMBER = re.compile(r'[A-Za-z0-9]{12}')
+REQUEST_NUMBER = re.compile(r'[A-Za-z0-9]{28}')
+
 loader = TemplateLoader(
     os.path.join(os.path.dirname(__file__), 'template'),
     auto_reload=True)
@@ -148,20 +151,19 @@ class MRWClient:
 
         reference = result['NumeroEnvio']
         request = result['NumeroSolicitud']
-        valid_reference = re.fullmatch(r'[A-Za-z0-9]{12}', reference or '')
+        valid_reference = SHIPMENT_NUMBER.fullmatch(reference or '')
         if result['Estado'] == 1 and valid_reference:
             return reference, None
 
         if result['Estado'] == 0:
-            error = self._safe_message(
-                result['Mensaje'] or 'MRW rejected shipment')
+            error = result['Mensaje'] or 'MRW rejected shipment'
         elif result['Estado'] == 1:
             error = 'MRW accepted the request without a valid tracking number'
         else:
             error = 'Unknown MRW shipment status'
         if valid_reference:
             error += ' (NumeroEnvio: %s)' % reference
-        if re.fullmatch(r'[A-Za-z0-9]{28}', request or ''):
+        if REQUEST_NUMBER.fullmatch(request or ''):
             error += ' (NumeroSolicitud: %s)' % request
         if result['Estado'] != 0 or valid_reference or request:
             error += '. Check with MRW before resending.'
@@ -202,7 +204,7 @@ class MRWClient:
         result = self._request('TransmEnvio', 'picking_send.xml', vals)
         return {
             'Estado': {'0': 0, '1': 1}.get(result.get('Estado')),
-            'Mensaje': result.get('Mensaje'),
+            'Mensaje': self._safe_message(result.get('Mensaje') or '') or None,
             'NumeroSolicitud': result.get('NumeroSolicitud'),
             'NumeroEnvio': result.get('NumeroEnvio'),
             'Url': result.get('Url'),

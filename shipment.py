@@ -11,13 +11,31 @@ from trytond.i18n import gettext
 from trytond.model import fields
 from trytond.modules.carrier_send_shipments.tools import unaccent, unspaces
 from trytond.pool import Pool, PoolMeta
+from trytond.pyson import Bool, Eval
 from trytond.transaction import Transaction
+
+from .utils import MRWError, REQUEST_NUMBER, SHIPMENT_NUMBER
 
 logger = logging.getLogger(__name__)
 
 
 class ShipmentOut(metaclass=PoolMeta):
     __name__ = 'stock.shipment.out'
+
+    mrw_request_number = fields.Char('MRW Request Number', size=28,
+        readonly=True, states={'invisible': ~Bool(Eval('mrw_request_number'))})
+    mrw_message = fields.Text('MRW Message', readonly=True,
+        states={'invisible': ~Bool(Eval('mrw_message'))})
+    mrw_pending = fields.Boolean('Check with MRW',
+        states={'invisible': ~Eval('mrw_pending')},
+        help="Clear only after checking the shipment with MRW.")
+
+    @classmethod
+    def copy(cls, shipments, default=None):
+        default = (default or {}).copy()
+        default.update(mrw_request_number=None, mrw_message=None,
+            mrw_pending=False)
+        return super().copy(shipments, default=default)
 
     @classmethod
     def send_mrw(cls, api, shipments):
@@ -31,6 +49,11 @@ class ShipmentOut(metaclass=PoolMeta):
         default_service = CarrierApi.get_default_carrier_service(api)
         phones = {}
         for shipment in shipments:
+            if shipment.mrw_pending:
+                errors.append(gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_pending',
+                        name=shipment.rec_name))
+                continue
             address = shipment.delivery_address
             mechanism = address.contact_mechanism_get({'mobile', 'phone'})
             phone = unspaces(mechanism.value if mechanism else '')
@@ -41,7 +64,7 @@ class ShipmentOut(metaclass=PoolMeta):
             phones[shipment] = phone
 
         client = api.mrw_client()
-        for shipment in shipments:
+        for shipment, phone in phones.items():
             service = (shipment.carrier_service or shipment.carrier.service
                 or default_service)
             if not service:
@@ -60,7 +83,7 @@ class ShipmentOut(metaclass=PoolMeta):
                 'poblacion': unaccent(address.city),
                 'nif': shipment.customer.identifier_code,
                 'nombre': unaccent(shipment.customer.name),
-                'telefono': phones[shipment],
+                'telefono': phone,
                 'contacto': contact,
                 'atencion_de': contact,
                 'observaciones': unaccent(shipment.carrier_note),
@@ -77,28 +100,55 @@ class ShipmentOut(metaclass=PoolMeta):
                 data['importe_reembolso'] = str(price).replace('.', ',')
 
             try:
-                reference, error = client.create(data)
-            except (ExpatError, LookupError, AttributeError):
-                # MRW also fails when NumeroEnvio is missing or empty.
-                logger.exception('Invalid MRW response for %s', shipment.number)
+                result = client.create_with_response(data)
+            except MRWError as exc:
+                result = {'Mensaje': str(exc)}
+            except ValueError as exc:
                 errors.append(gettext(
-                        'carrier_send_shipments_mrw.msg_mrw_invalid_response',
-                        name=shipment.rec_name))
-                continue
-            if not reference:
-                if error:
-                    message = gettext(
                         'carrier_send_shipments_mrw.msg_mrw_not_send_error',
-                        name=shipment.rec_name, error=error)
-                else:
-                    message = gettext(
-                        'carrier_send_shipments_mrw.msg_mrw_not_send',
-                        name=shipment.rec_name)
-                logger.error(message)
-                errors.append(message)
+                        name=shipment.rec_name, error=str(exc)))
                 continue
 
-            cls.write([shipment], {
+            status = result.get('Estado')
+            reference = result.get('NumeroEnvio')
+            request = result.get('NumeroSolicitud')
+            message = result.get('Mensaje')
+            if not SHIPMENT_NUMBER.fullmatch(reference or ''):
+                reference = None
+            if not REQUEST_NUMBER.fullmatch(request or ''):
+                request = None
+
+            values = {
+                'mrw_request_number': request,
+                'mrw_message': message,
+                'mrw_pending': False,
+                }
+            if status != 1 or not reference:
+                values['mrw_pending'] = status != 0 or bool(reference)
+                if not values['mrw_pending']:
+                    error = gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_not_send',
+                        name=shipment.rec_name)
+                elif status == 1 and request:
+                    error = gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_accepted',
+                        name=shipment.rec_name)
+                else:
+                    error = gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_pending',
+                        name=shipment.rec_name)
+                if reference:
+                    message = f"NumeroEnvio: {reference} {message or ''}".strip()
+                    values['mrw_message'] = message
+                if request:
+                    error += ' (NumeroSolicitud: %s)' % request
+                if message:
+                    error += ' ' + message
+                cls.write([shipment], values)
+                errors.append(error)
+                continue
+
+            values.update({
                     'carrier_tracking_ref': reference,
                     'carrier_tracking_label': None,
                     'carrier_printed': False,
@@ -107,7 +157,11 @@ class ShipmentOut(metaclass=PoolMeta):
                     'carrier_send_date': cls.get_carrier_date(),
                     'carrier_send_employee': cls.get_carrier_employee() or None,
                     })
-            references.append(shipment.number)
+            cls.write([shipment], values)
+            if message:
+                references.append('%s (MRW: %s)' % (shipment.number, message))
+            else:
+                references.append(shipment.number)
             shipment_labels = cls.print_labels_mrw(api, [shipment])
             if shipment_labels:
                 labels.extend(shipment_labels)
