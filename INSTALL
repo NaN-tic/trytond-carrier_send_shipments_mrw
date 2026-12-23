@@ -7,10 +7,10 @@ tryton.cfg, or install them from their source directories first.
 
 From the directory containing this module's setup.py, run
 
-    python -m pip install . requests
+    python -m pip install .
 
-The module requires the MRW client (mrw >= 0.0.6), which pip installs
-as a dependency. The client also imports requests.
+The module includes its SAGEC client and SOAP templates. Pip installs
+Genshi and Requests with the module.
 
 In Tryton, update the module list and activate carrier_send_shipments_mrw.
 See README for the MRW account settings.
