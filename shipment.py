@@ -144,6 +144,8 @@ class ShipmentOut(metaclass=PoolMeta):
                     shipment.weight_uom, weight, kg, round=False) or 1
             if getattr(shipment, 'carrier_cashondelivery', False):
                 price = shipment.carrier_cashondelivery_price
+                # TODO: Confirm who pays the cash-on-delivery fee,
+                # the sender (O) or the recipient (D).
                 data['reembolso'] = 'O'
                 data['importe_reembolso'] = str(price).replace('.', ',')
 
