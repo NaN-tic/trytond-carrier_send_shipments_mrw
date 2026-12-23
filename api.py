@@ -9,6 +9,9 @@ from trytond.exceptions import UserError
 
 from .utils import MRWClient
 
+PRODUCTION_URL = 'https://sagec.mrw.es/MRWEnvio.asmx'
+TEST_URL = 'https://sagec-test.mrw.es/MRWEnvio.asmx'
+
 
 class CarrierApi(metaclass=PoolMeta):
     __name__ = 'carrier.api'
@@ -19,6 +22,24 @@ class CarrierApi(metaclass=PoolMeta):
             'required': Eval('method') == 'mrw',
         }, help='MRW subscriber')
     mrw_department = fields.Char('Department', help='MRW department')
+
+    @classmethod
+    def __setup__(cls):
+        super().__setup__()
+        readonly = cls.url.states.get('readonly', False)
+        cls.url.states = {
+            **cls.url.states,
+            'readonly': readonly | (Eval('method') == 'mrw'),
+            }
+
+    @fields.depends(methods=['on_change_debug'])
+    def on_change_method(self):
+        self.on_change_debug()
+
+    @fields.depends('method', 'debug')
+    def on_change_debug(self):
+        if self.method == 'mrw':
+            self.url = TEST_URL if self.debug else PRODUCTION_URL
 
     @classmethod
     def get_carrier_app(cls):
@@ -36,9 +57,8 @@ class CarrierApi(metaclass=PoolMeta):
 
     def mrw_client(self):
         return MRWClient(
-            self.username, self.password, self.mrw_franchise,
-            self.mrw_subscriber, self.mrw_department,
-            timeout=self.timeout, debug=self.debug)
+            self.url, self.username, self.password, self.mrw_franchise,
+            self.mrw_subscriber, self.mrw_department, timeout=self.timeout)
 
     @classmethod
     def test_mrw(cls, api):
