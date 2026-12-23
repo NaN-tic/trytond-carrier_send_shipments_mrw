@@ -39,6 +39,26 @@ class ShipmentOut(metaclass=PoolMeta):
             mrw_pending=False)
         return super().copy(shipments, default=default)
 
+    @staticmethod
+    def _mrw_street(address):
+        if not address.street_name:
+            # Keep free-form street numbers with the street name.
+            lines = (address.street or '').strip().splitlines()
+            return (lines[0] if lines else '', '', ', '.join(lines[1:]))
+
+        number = (address.building_number or '').strip()
+        parts = address._get_street_substitutions()
+        # SAGEC only accepts digits in Numero.
+        if number.isascii() and number.isdigit():
+            parts['building_number'] = ''
+        else:
+            number = ''
+        extra = ', '.join(parts[key] for key in (
+                'building_number', 'building_name', 'unit_number',
+                'floor_number', 'room_number', 'post_box', 'private_bag',
+                'post_office') if parts[key])
+        return address.street_name, number, extra
+
     @classmethod
     def send_mrw(cls, api, shipments):
         pool = Pool()
@@ -95,19 +115,23 @@ class ShipmentOut(metaclass=PoolMeta):
             if api.reference_origin and shipment.origin:
                 code = shipment.origin.rec_name
             address = shipment.delivery_address
-            contact = unaccent(address.party_name or shipment.customer.name)
+            name = address.party_full_name or shipment.customer.name
+            attention = address.attn or ''
+            street, number, extra = cls._mrw_street(address)
             data = {
-                'via': unaccent(address.street),
+                'via': street,
+                'numero': number,
+                'resto': extra,
                 'codigo_postal': postal_code,
                 'poblacion': unaccent(address.city),
                 'estado': (unaccent(address.subdivision.name)
                     if address.subdivision else ''),
                 'codigo_pais': country,
                 'nif': shipment.customer.identifier_code,
-                'nombre': unaccent(shipment.customer.name),
+                'nombre': name,
                 'telefono': phone,
-                'contacto': contact,
-                'atencion_de': contact,
+                'contacto': attention or name,
+                'atencion_de': attention,
                 'observaciones': unaccent(shipment.carrier_note),
                 'fecha': Date.today().strftime('%d/%m/%Y'),
                 'referencia': code,
