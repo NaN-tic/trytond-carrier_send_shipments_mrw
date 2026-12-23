@@ -42,7 +42,11 @@ class ShipmentOut(metaclass=PoolMeta):
         pool = Pool()
         CarrierApi = pool.get('carrier.api')
         Date = pool.get('ir.date')
+        ModelData = pool.get('ir.model.data')
+        Uom = pool.get('product.uom')
 
+        if api.weight:
+            kg = Uom(ModelData.get_id('product', 'uom_kilogram'))
         references = []
         labels = []
         errors = []
@@ -93,7 +97,9 @@ class ShipmentOut(metaclass=PoolMeta):
                 'bultos': shipment.number_packages or 1,
                 }
             if api.weight:
-                data['peso'] = str(max(1, round(shipment.carrier_weight or 0)))
+                weight = shipment.manual_weight or shipment.weight
+                data['peso'] = Uom.compute_qty(
+                    shipment.weight_uom, weight, kg, round=False) or 1
             if getattr(shipment, 'carrier_cashondelivery', False):
                 price = shipment.carrier_cashondelivery_price
                 data['reembolso'] = 'O'
