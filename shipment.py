@@ -6,7 +6,6 @@ import logging
 import tempfile
 from xml.parsers.expat import ExpatError
 
-from trytond.exceptions import UserError
 from trytond.i18n import gettext
 from trytond.model import fields
 from trytond.modules.carrier_send_shipments.tools import unaccent, unspaces
@@ -80,6 +79,11 @@ class ShipmentOut(metaclass=PoolMeta):
                         'carrier_send_shipments_mrw.msg_mrw_pending',
                         name=shipment.rec_name))
                 continue
+            if shipment.carrier_tracking_ref:
+                errors.append(gettext(
+                        'carrier_send_shipments.msg_shipment_sended',
+                        shipment=shipment.number))
+                continue
             address = shipment.delivery_address
             country = address.country.code if address.country else None
             if country not in SUPPORTED_COUNTRIES:
@@ -97,9 +101,10 @@ class ShipmentOut(metaclass=PoolMeta):
             mechanism = address.contact_mechanism_get({'mobile', 'phone'})
             phone = unspaces(mechanism.value if mechanism else '')
             if not phone:
-                raise UserError(gettext(
+                errors.append(gettext(
                         'carrier_send_shipments_mrw.msg_no_customer_phone',
                         name=shipment.number))
+                continue
             destinations[shipment] = country, postal_code, phone
 
         client = api.mrw_client()
