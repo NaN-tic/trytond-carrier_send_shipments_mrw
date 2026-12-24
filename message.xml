@@ -9,6 +9,12 @@ this repository contains the full copyright notices and license terms. -->
         <record model="ir.message" id="msg_mrw_not_send">
             <field name="text">Not send shipment %(name)s</field>
         </record>
+        <record model="ir.message" id="msg_mrw_cannot_modify">
+            <field name="text">Shipment "%(name)s" is not eligible for modification with MRW.</field>
+        </record>
+        <record model="ir.message" id="msg_mrw_not_modified">
+            <field name="text">MRW rejected the changes to shipment "%(name)s".</field>
+        </record>
         <record model="ir.message" id="msg_mrw_not_send_error">
             <field name="text">Not send shipment %(name)s. %(error)s</field>
         </record>

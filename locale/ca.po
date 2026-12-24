@@ -55,6 +55,10 @@ msgid "Select a service or default service in MRW API"
 msgstr ""
 "Seleccioneu un servei o configureu-ne un de predeterminat a l’API de MRW."
 
+msgctxt "model:ir.message,text:msg_mrw_cannot_modify"
+msgid "Shipment \"%(name)s\" is not eligible for modification with MRW."
+msgstr "No es pot modificar l’enviament de l’albarà \"%(name)s\" a MRW."
+
 msgctxt "model:ir.message,text:msg_mrw_invalid_postal_code"
 msgid "MRW cannot use postal code \"%(code)s\" for %(country)s on shipment \"%(name)s\"."
 msgstr "El codi postal \"%(code)s\" de l’albarà \"%(name)s\" no és vàlid per enviar a %(country)s per MRW."
@@ -66,6 +70,10 @@ msgstr "L’etiqueta de MRW de l’albarà \"%(name)s\" no està disponible."
 msgctxt "model:ir.message,text:msg_mrw_not_manifest"
 msgid "Manifest not available"
 msgstr "El manifest no està disponible."
+
+msgctxt "model:ir.message,text:msg_mrw_not_modified"
+msgid "MRW rejected the changes to shipment \"%(name)s\"."
+msgstr "MRW ha rebutjat els canvis de l’albarà \"%(name)s\"."
 
 msgctxt "model:ir.message,text:msg_mrw_not_send"
 msgid "Not send shipment %(name)s"
