@@ -4,6 +4,7 @@
 import binascii
 import logging
 import tempfile
+from pathlib import Path
 from xml.parsers.expat import ExpatError
 
 from trytond.i18n import gettext
@@ -18,6 +19,13 @@ from .utils import (
     mrw_postal_code)
 
 logger = logging.getLogger(__name__)
+
+
+def _remove_label_file(filename):
+    try:
+        Path(filename).unlink(missing_ok=True)
+    except OSError:
+        logger.warning('Could not remove temporary MRW label', exc_info=True)
 
 
 class ShipmentOut(metaclass=PoolMeta):
@@ -230,13 +238,16 @@ class ShipmentOut(metaclass=PoolMeta):
     @classmethod
     def print_labels_mrw(cls, api, shipments):
         labels = []
-        dbname = Transaction().database.name
+        transaction = Transaction()
+        dbname = transaction.database.name
         for shipment in shipments:
             for label in cls.get_labels_mrw(api, [shipment]):
                 with tempfile.NamedTemporaryFile(
                         prefix='%s-mrw-%s-' % (
                             dbname, shipment.carrier_tracking_ref),
                         suffix='.pdf', delete=False) as temp:
+                    # The wizard still needs the file after we return.
+                    transaction.atexit(_remove_label_file, temp.name)
                     temp.write(label)
                 cls.write([shipment], {
                         'carrier_tracking_label': fields.Binary.cast(label),
@@ -264,3 +275,17 @@ class ShipmentOut(metaclass=PoolMeta):
             else:
                 logger.error('Missing MRW label for %s', shipment.number)
         return labels
+
+
+class CarrierSendShipments(metaclass=PoolMeta):
+    __name__ = 'carrier.send.shipments'
+
+    def transition_send(self):
+        shipments = self.records
+        if any(api.method == 'mrw'
+                for shipment in shipments if shipment.carrier
+                for api in shipment.carrier.apis):
+            # Tryton may restart the transaction to acquire locks. Lock the
+            # whole batch before the first call to any carrier.
+            self.model.lock(shipments)
+        return super().transition_send()
