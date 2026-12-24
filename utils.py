@@ -191,6 +191,15 @@ class MRWClient:
         return None, error
 
     def create_with_response(self, data):
+        return self._transmit(data)
+
+    def modify(self, original_number, data):
+        # Omitting the original number would create another shipment.
+        if not SHIPMENT_NUMBER.fullmatch(original_number or ''):
+            raise ValueError('Invalid original MRW shipment number')
+        return self._transmit(data, original_number)
+
+    def _transmit(self, data, original_number=None):
         """Submit once and return the five TransmEnvio fields.
 
         Estado is 0, 1 or None. Empty or missing fields are None.
@@ -199,6 +208,7 @@ class MRWClient:
         today = datetime.date.today().strftime("%d/%m/%Y")
 
         vals = {
+            'numero_envio_original': original_number,
             'codigo_direccion': data.get('codigo_direccion', ''),
             'codigo_via': data.get('codigo_via', ''),
             'via': data.get('via', ''),
