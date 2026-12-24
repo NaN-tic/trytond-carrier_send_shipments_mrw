@@ -30,6 +30,10 @@ msgctxt "field:stock.shipment.out,mrw_pending:"
 msgid "Check with MRW"
 msgstr "Pendiente de comprobar con MRW"
 
+msgctxt "field:stock.shipment.out,mrw_ref_cli:"
+msgid "MRW Customer Reference"
+msgstr "Referencia del cliente para MRW"
+
 msgctxt "field:stock.shipment.out,mrw_request_number:"
 msgid "MRW Request Number"
 msgstr "Número de solicitud de MRW"
