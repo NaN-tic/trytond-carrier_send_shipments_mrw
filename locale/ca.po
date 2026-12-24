@@ -18,6 +18,10 @@ msgctxt "field:carrier.api,mrw_subscriber:"
 msgid "Subscriber"
 msgstr "Subscriptor"
 
+msgctxt "field:stock.shipment.out,mrw_carrier:"
+msgid "MRW Carrier"
+msgstr "Transportista MRW"
+
 msgctxt "field:stock.shipment.out,mrw_message:"
 msgid "MRW Message"
 msgstr "Missatge de MRW"
@@ -29,6 +33,10 @@ msgstr "Pendent de comprovar amb MRW"
 msgctxt "field:stock.shipment.out,mrw_request_number:"
 msgid "MRW Request Number"
 msgstr "Número de sol·licitud de MRW"
+
+msgctxt "field:stock.shipment.out,mrw_set_pickup_address:"
+msgid "MRW Alternative Pickup Address"
+msgstr "Adreça de recollida alternativa de MRW"
 
 msgctxt "help:carrier.api,mrw_department:"
 msgid "MRW department"
@@ -46,6 +54,10 @@ msgctxt "help:stock.shipment.out,mrw_pending:"
 msgid "Clear only after checking the shipment with MRW."
 msgstr "Desmarqueu aquesta casella només després de comprovar l’enviament amb MRW."
 
+msgctxt "help:stock.shipment.out,mrw_set_pickup_address:"
+msgid "Use the warehouse address for pickup. If the warehouse has no address, use the company address."
+msgstr "Utilitza l’adreça del magatzem per a la recollida. Si el magatzem no té adreça, s’utilitzarà la de l’empresa."
+
 msgctxt "model:ir.message,text:msg_mrw_accepted"
 msgid "MRW accepted the request for shipment \"%(name)s\" without a tracking number. Check with MRW before resending."
 msgstr "MRW ha acceptat la sol·licitud de l’albarà \"%(name)s\" sense número de seguiment. Consulteu-ho amb MRW abans de tornar-lo a enviar."
@@ -58,6 +70,10 @@ msgstr ""
 msgctxt "model:ir.message,text:msg_mrw_cannot_modify"
 msgid "Shipment \"%(name)s\" is not eligible for modification with MRW."
 msgstr "No es pot modificar l’enviament de l’albarà \"%(name)s\" a MRW."
+
+msgctxt "model:ir.message,text:msg_mrw_invalid_pickup"
+msgid "Check the street, city, country and postal code of the MRW pickup address for shipment \"%(name)s\"."
+msgstr "Reviseu el carrer, la població, el país i el codi postal de l’adreça de recollida de MRW de l’albarà \"%(name)s\"."
 
 msgctxt "model:ir.message,text:msg_mrw_invalid_postal_code"
 msgid "MRW cannot use postal code \"%(code)s\" for %(country)s on shipment \"%(name)s\"."
