@@ -34,6 +34,8 @@ class ShipmentOut(metaclass=PoolMeta):
 
     mrw_carrier = fields.Function(fields.Boolean("MRW Carrier"),
         'on_change_with_mrw_carrier')
+    mrw_ref_cli = fields.Char("MRW Customer Reference",
+        states={'invisible': ~Eval('mrw_carrier')})
     mrw_set_pickup_address = fields.Boolean("MRW Alternative Pickup Address",
         states={'invisible': ~Eval('mrw_carrier')},
         help="Use the warehouse address for pickup. If the warehouse has "
@@ -50,6 +52,12 @@ class ShipmentOut(metaclass=PoolMeta):
     def on_change_with_mrw_carrier(self, name=None):
         return bool(self.carrier and any(
                 api.method == 'mrw' for api in self.carrier.apis))
+
+    @fields.depends('carrier', 'mrw_ref_cli', 'number')
+    def on_change_carrier(self):
+        super().on_change_carrier()
+        if not self.mrw_ref_cli and self.on_change_with_mrw_carrier():
+            self.mrw_ref_cli = self.number
 
     def _can_modify_mrw(self):
         return (self.state in {'packed', 'done'}
@@ -69,6 +77,7 @@ class ShipmentOut(metaclass=PoolMeta):
     @classmethod
     def copy(cls, shipments, default=None):
         default = (default or {}).copy()
+        default.setdefault('mrw_ref_cli')
         default.update(mrw_request_number=None, mrw_message=None,
             mrw_pending=False)
         return super().copy(shipments, default=default)
@@ -206,7 +215,7 @@ class ShipmentOut(metaclass=PoolMeta):
             data.update({
                 'observaciones': unaccent(shipment.carrier_note),
                 'fecha': date.strftime('%d/%m/%Y'),
-                'referencia': code,
+                'referencia': shipment.mrw_ref_cli or code,
                 'codigo_servicio': str(service.code),
                 'bultos': shipment.number_packages or 1,
                 })
