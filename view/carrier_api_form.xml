@@ -11,6 +11,8 @@ copyright notices and license terms. -->
             <field name="mrw_subscriber"/>
             <label name="mrw_department"/>
             <field name="mrw_department"/>
+            <label name="mrw_cod_fee_payer"/>
+            <field name="mrw_cod_fee_payer"/>
         </page>
     </xpath>
 </data>

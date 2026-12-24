@@ -22,6 +22,16 @@ class CarrierApi(metaclass=PoolMeta):
             'required': Eval('method') == 'mrw',
         }, help='MRW subscriber')
     mrw_department = fields.Char('Department', help='MRW department')
+    mrw_cod_fee_payer = fields.Selection([
+        ('O', 'Sender'),
+        ('D', 'Recipient'),
+        ], 'Cash on Delivery Fee Payer', sort=False, states={
+            'required': Eval('method') == 'mrw',
+        })
+
+    @staticmethod
+    def default_mrw_cod_fee_payer():
+        return 'O'
 
     @classmethod
     def __setup__(cls):
