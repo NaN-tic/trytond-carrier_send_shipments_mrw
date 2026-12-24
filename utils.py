@@ -29,7 +29,7 @@ class MRWError(ValueError):
 
 
 def mrw_postal_code(country, postal_code):
-    """Return the SAGEC delivery code or None for an invalid format."""
+    """Return the SAGEC postal code or None for an invalid format."""
     if country == 'GI':
         return GIBRALTAR_POSTAL_CODE
     code = (postal_code or '').strip().upper()
@@ -209,21 +209,8 @@ class MRWClient:
 
         vals = {
             'numero_envio_original': original_number,
-            'codigo_direccion': data.get('codigo_direccion', ''),
-            'codigo_via': data.get('codigo_via', ''),
-            'via': data.get('via', ''),
-            'numero': data.get('numero', ''),
-            'resto': data.get('resto', ''),
-            'codigo_postal': data.get('codigo_postal', ''),
-            'poblacion': data.get('poblacion', ''),
-            'estado': data.get('estado', ''),
-            'codigo_pais': data.get('codigo_pais', ''),
-            'nif': data.get('nif', ''),
-            'nombre': data.get('nombre', ''),
-            'telefono': data.get('telefono', ''),
-            'contacto': data.get('contacto', ''),
-            'atencion_de': data.get('atencion_de', ''),
-            'observaciones': data.get('observaciones', ''),
+            'recogida': data.get('recogida'),
+            'entrega': data,
             'fecha': data.get('fecha', today),
             'referencia': data.get('referencia', ''),
             'codigo_servicio': data.get('codigo_servicio', '0300'),

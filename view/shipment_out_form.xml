@@ -3,6 +3,8 @@
 this repository contains the full copyright notices and license terms. -->
 <data>
     <xpath expr="/form/notebook/page[@id='carrier-delivery']" position="inside">
+        <label name="mrw_set_pickup_address"/>
+        <field name="mrw_set_pickup_address"/>
         <newline/>
         <label name="mrw_request_number"/>
         <field name="mrw_request_number" colspan="3"/>

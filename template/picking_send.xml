@@ -14,24 +14,30 @@
             <mrw:ModificaDatosEnvio py:if="numero_envio_original">
                <mrw:NumeroEnvioOriginal>${numero_envio_original}</mrw:NumeroEnvioOriginal>
             </mrw:ModificaDatosEnvio>
-            <mrw:DatosEntrega>
+            <py:def function="direccion(datos)">
                <mrw:Direccion>
-                  <mrw:CodigoDireccion>${codigo_direccion}</mrw:CodigoDireccion>
-                  <mrw:CodigoTipoVia>${codigo_via}</mrw:CodigoTipoVia>
-                  <mrw:Via>${via}</mrw:Via>
-                  <mrw:Numero>${numero}</mrw:Numero>
-                  <mrw:Resto>${resto}</mrw:Resto>
-                  <mrw:CodigoPostal>${codigo_postal}</mrw:CodigoPostal>
-                  <mrw:Poblacion>${poblacion}</mrw:Poblacion>
-                  <mrw:Estado py:if="estado">${estado}</mrw:Estado>
-                  <mrw:CodigoPais py:if="codigo_pais">${codigo_pais}</mrw:CodigoPais>
-                </mrw:Direccion>
-               <mrw:Nif>${nif}</mrw:Nif>
-               <mrw:Nombre>${nombre}</mrw:Nombre>
-               <mrw:Telefono>${telefono}</mrw:Telefono>
-               <mrw:Contacto>${contacto}</mrw:Contacto>
-               <mrw:ALaAtencionDe>${atencion_de}</mrw:ALaAtencionDe>
-               <mrw:Observaciones>${observaciones}</mrw:Observaciones>
+                  <mrw:CodigoDireccion>${datos.get('codigo_direccion')}</mrw:CodigoDireccion>
+                  <mrw:CodigoTipoVia>${datos.get('codigo_via')}</mrw:CodigoTipoVia>
+                  <mrw:Via>${datos.get('via')}</mrw:Via>
+                  <mrw:Numero>${datos.get('numero')}</mrw:Numero>
+                  <mrw:Resto>${datos.get('resto')}</mrw:Resto>
+                  <mrw:CodigoPostal>${datos.get('codigo_postal')}</mrw:CodigoPostal>
+                  <mrw:Poblacion>${datos.get('poblacion')}</mrw:Poblacion>
+                  <mrw:Estado py:if="datos.get('estado')">${datos.get('estado')}</mrw:Estado>
+                  <mrw:CodigoPais py:if="datos.get('codigo_pais')">${datos.get('codigo_pais')}</mrw:CodigoPais>
+               </mrw:Direccion>
+               <mrw:Nif>${datos.get('nif')}</mrw:Nif>
+               <mrw:Nombre>${datos.get('nombre')}</mrw:Nombre>
+               <mrw:Telefono>${datos.get('telefono')}</mrw:Telefono>
+               <mrw:Contacto>${datos.get('contacto')}</mrw:Contacto>
+               <mrw:ALaAtencionDe>${datos.get('atencion_de')}</mrw:ALaAtencionDe>
+               <mrw:Observaciones>${datos.get('observaciones')}</mrw:Observaciones>
+            </py:def>
+            <mrw:DatosRecogida py:if="recogida">
+               ${direccion(recogida)}
+            </mrw:DatosRecogida>
+            <mrw:DatosEntrega>
+               ${direccion(entrega)}
             </mrw:DatosEntrega>
             <mrw:DatosServicio>
                <mrw:Fecha>${fecha}</mrw:Fecha>
