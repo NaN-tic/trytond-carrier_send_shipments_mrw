@@ -32,6 +32,12 @@ def _remove_label_file(filename):
 class ShipmentOut(metaclass=PoolMeta):
     __name__ = 'stock.shipment.out'
 
+    mrw_carrier = fields.Function(fields.Boolean("MRW Carrier"),
+        'on_change_with_mrw_carrier')
+    mrw_set_pickup_address = fields.Boolean("MRW Alternative Pickup Address",
+        states={'invisible': ~Eval('mrw_carrier')},
+        help="Use the warehouse address for pickup. If the warehouse has "
+        "no address, use the company address.")
     mrw_request_number = fields.Char('MRW Request Number', size=28,
         readonly=True, states={'invisible': ~Bool(Eval('mrw_request_number'))})
     mrw_message = fields.Text('MRW Message', readonly=True,
@@ -39,6 +45,11 @@ class ShipmentOut(metaclass=PoolMeta):
     mrw_pending = fields.Boolean('Check with MRW',
         states={'invisible': ~Eval('mrw_pending')},
         help="Clear only after checking the shipment with MRW.")
+
+    @fields.depends('carrier')
+    def on_change_with_mrw_carrier(self, name=None):
+        return bool(self.carrier and any(
+                api.method == 'mrw' for api in self.carrier.apis))
 
     def _can_modify_mrw(self):
         return (self.state in {'packed', 'done'}
@@ -83,6 +94,30 @@ class ShipmentOut(metaclass=PoolMeta):
         return address.street_name, number, extra
 
     @classmethod
+    def _mrw_address(cls, address, party, phone=None):
+        street, number, extra = cls._mrw_street(address)
+        country = address.country.code if address.country else None
+        name = address.party_full_name or party.name
+        if not phone:
+            mechanism = address.contact_mechanism_get({'mobile', 'phone'})
+            phone = mechanism.value if mechanism else ''
+        return {
+            'via': street,
+            'numero': number,
+            'resto': extra,
+            'codigo_postal': mrw_postal_code(country, address.postal_code),
+            'poblacion': unaccent(address.city),
+            'estado': (unaccent(address.subdivision.name)
+                if address.subdivision else ''),
+            'codigo_pais': country,
+            'nif': party.identifier_code,
+            'nombre': name,
+            'telefono': unspaces(phone),
+            'contacto': address.attn or name,
+            'atencion_de': address.attn or '',
+            }
+
+    @classmethod
     def send_mrw(cls, api, shipments):
         pool = Pool()
         CarrierApi = pool.get('carrier.api')
@@ -96,7 +131,7 @@ class ShipmentOut(metaclass=PoolMeta):
         labels = []
         errors = []
         default_service = CarrierApi.get_default_carrier_service(api)
-        destinations = {}
+        shipment_data = {}
         for shipment in shipments:
             if shipment.mrw_pending:
                 errors.append(gettext(
@@ -112,30 +147,43 @@ class ShipmentOut(metaclass=PoolMeta):
                             name=shipment.rec_name))
                     continue
             address = shipment.delivery_address
-            country = address.country.code if address.country else None
+            data = cls._mrw_address(address, shipment.customer)
+            country = data['codigo_pais']
             if country not in SUPPORTED_COUNTRIES:
                 errors.append(gettext(
                         'carrier_send_shipments_mrw.msg_mrw_unsupported_country',
                         name=shipment.rec_name))
                 continue
-            postal_code = mrw_postal_code(country, address.postal_code)
-            if not postal_code:
+            if not data['codigo_postal']:
                 errors.append(gettext(
                         'carrier_send_shipments_mrw.msg_mrw_invalid_postal_code',
                         name=shipment.rec_name, country=country,
                         code=address.postal_code or ''))
                 continue
-            mechanism = address.contact_mechanism_get({'mobile', 'phone'})
-            phone = unspaces(mechanism.value if mechanism else '')
-            if not phone:
+            if not data['telefono']:
                 errors.append(gettext(
                         'carrier_send_shipments_mrw.msg_no_customer_phone',
                         name=shipment.number))
                 continue
-            destinations[shipment] = country, postal_code, phone
+            if shipment.mrw_set_pickup_address:
+                address = (shipment.warehouse.address
+                    or shipment.company.party.address_get())
+                pickup = address and cls._mrw_address(
+                    address, address.party, api.phone)
+                if (not pickup or not pickup['via'] or not pickup['poblacion']
+                        or not pickup['codigo_postal']):
+                    errors.append(gettext(
+                            'carrier_send_shipments_mrw.'
+                            'msg_mrw_invalid_pickup',
+                            name=shipment.rec_name))
+                    continue
+                if not pickup['telefono']:
+                    pickup['telefono'] = unspaces(shipment.company.party.phone)
+                data['recogida'] = pickup
+            shipment_data[shipment] = data
 
         client = api.mrw_client()
-        for shipment, (country, postal_code, phone) in destinations.items():
+        for shipment, data in shipment_data.items():
             service = (shipment.carrier_service or shipment.carrier.service
                 or default_service)
             if not service:
@@ -155,30 +203,13 @@ class ShipmentOut(metaclass=PoolMeta):
             code = shipment.number
             if api.reference_origin and shipment.origin:
                 code = shipment.origin.rec_name
-            address = shipment.delivery_address
-            name = address.party_full_name or shipment.customer.name
-            attention = address.attn or ''
-            street, number, extra = cls._mrw_street(address)
-            data = {
-                'via': street,
-                'numero': number,
-                'resto': extra,
-                'codigo_postal': postal_code,
-                'poblacion': unaccent(address.city),
-                'estado': (unaccent(address.subdivision.name)
-                    if address.subdivision else ''),
-                'codigo_pais': country,
-                'nif': shipment.customer.identifier_code,
-                'nombre': name,
-                'telefono': phone,
-                'contacto': attention or name,
-                'atencion_de': attention,
+            data.update({
                 'observaciones': unaccent(shipment.carrier_note),
                 'fecha': date.strftime('%d/%m/%Y'),
                 'referencia': code,
                 'codigo_servicio': str(service.code),
                 'bultos': shipment.number_packages or 1,
-                }
+                })
             if api.weight:
                 weight = shipment.manual_weight or shipment.weight
                 data['peso'] = Uom.compute_qty(

@@ -18,6 +18,9 @@ this repository contains the full copyright notices and license terms. -->
         <record model="ir.message" id="msg_mrw_not_send_error">
             <field name="text">Not send shipment %(name)s. %(error)s</field>
         </record>
+        <record model="ir.message" id="msg_mrw_invalid_pickup">
+            <field name="text">Check the street, city, country and postal code of the MRW pickup address for shipment "%(name)s".</field>
+        </record>
         <record model="ir.message" id="msg_mrw_invalid_postal_code">
             <field name="text">MRW cannot use postal code "%(code)s" for %(country)s on shipment "%(name)s".</field>
         </record>
