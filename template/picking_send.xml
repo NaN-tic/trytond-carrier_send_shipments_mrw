@@ -11,6 +11,9 @@
    <soap:Body>
       <mrw:TransmEnvio>
          <mrw:request>
+            <mrw:ModificaDatosEnvio py:if="numero_envio_original">
+               <mrw:NumeroEnvioOriginal>${numero_envio_original}</mrw:NumeroEnvioOriginal>
+            </mrw:ModificaDatosEnvio>
             <mrw:DatosEntrega>
                <mrw:Direccion>
                   <mrw:CodigoDireccion>${codigo_direccion}</mrw:CodigoDireccion>

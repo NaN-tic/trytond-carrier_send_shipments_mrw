@@ -12,6 +12,7 @@ from trytond.model import fields
 from trytond.modules.carrier_send_shipments.tools import unaccent, unspaces
 from trytond.pool import Pool, PoolMeta
 from trytond.pyson import Bool, Eval
+from trytond.tools import timezone as tz
 from trytond.transaction import Transaction
 
 from .utils import (
@@ -38,6 +39,21 @@ class ShipmentOut(metaclass=PoolMeta):
     mrw_pending = fields.Boolean('Check with MRW',
         states={'invisible': ~Eval('mrw_pending')},
         help="Clear only after checking the shipment with MRW.")
+
+    def _can_modify_mrw(self):
+        return (self.state in {'packed', 'done'}
+            and self.carrier_delivery and self.carrier_send_date
+            and not self.mrw_pending
+            and SHIPMENT_NUMBER.fullmatch(self.carrier_tracking_ref or '')
+            and self.carrier_service
+            and self.carrier_service.api.method == 'mrw'
+            and self.carrier
+            and self.carrier.apis == (self.carrier_service.api,))
+
+    def check_duplicate_package(self):
+        if self._can_modify_mrw():
+            return
+        super().check_duplicate_package()
 
     @classmethod
     def copy(cls, shipments, default=None):
@@ -87,11 +103,14 @@ class ShipmentOut(metaclass=PoolMeta):
                         'carrier_send_shipments_mrw.msg_mrw_pending',
                         name=shipment.rec_name))
                 continue
-            if shipment.carrier_tracking_ref:
-                errors.append(gettext(
-                        'carrier_send_shipments.msg_shipment_sended',
-                        shipment=shipment.number))
-                continue
+            # Never recreate a sent shipment if its tracking number was lost.
+            if shipment.carrier_tracking_ref or shipment.carrier_delivery:
+                if (not shipment._can_modify_mrw()
+                        or shipment.carrier_service.api != api):
+                    errors.append(gettext(
+                            'carrier_send_shipments_mrw.msg_mrw_cannot_modify',
+                            name=shipment.rec_name))
+                    continue
             address = shipment.delivery_address
             country = address.country.code if address.country else None
             if country not in SUPPORTED_COUNTRIES:
@@ -124,6 +143,15 @@ class ShipmentOut(metaclass=PoolMeta):
                         'carrier_send_shipments_mrw.msg_mrw_add_services'))
                 continue
 
+            original_number = shipment.carrier_tracking_ref
+            if original_number:
+                # The original request used the company's local service date.
+                sent = shipment.carrier_send_date.replace(tzinfo=tz.SERVER)
+                if timezone := shipment.company.timezone:
+                    sent = sent.astimezone(tz.get_tzinfo(timezone))
+                date = sent.date()
+            else:
+                date = Date.today()
             code = shipment.number
             if api.reference_origin and shipment.origin:
                 code = shipment.origin.rec_name
@@ -146,7 +174,7 @@ class ShipmentOut(metaclass=PoolMeta):
                 'contacto': attention or name,
                 'atencion_de': attention,
                 'observaciones': unaccent(shipment.carrier_note),
-                'fecha': Date.today().strftime('%d/%m/%Y'),
+                'fecha': date.strftime('%d/%m/%Y'),
                 'referencia': code,
                 'codigo_servicio': str(service.code),
                 'bultos': shipment.number_packages or 1,
@@ -161,7 +189,10 @@ class ShipmentOut(metaclass=PoolMeta):
                 data['importe_reembolso'] = str(price).replace('.', ',')
 
             try:
-                result = client.create_with_response(data)
+                if original_number:
+                    result = client.modify(original_number, data)
+                else:
+                    result = client.create_with_response(data)
             except MRWError as exc:
                 result = {'Mensaje': str(exc)}
             except ValueError as exc:
@@ -180,17 +211,23 @@ class ShipmentOut(metaclass=PoolMeta):
                 request = None
 
             values = {
-                'mrw_request_number': request,
                 'mrw_message': message,
                 'mrw_pending': False,
                 }
-            if status != 1 or not reference:
+            if request or not original_number:
+                values['mrw_request_number'] = request
+            if (status != 1 or not reference
+                    or (original_number and reference != original_number)):
                 values['mrw_pending'] = status != 0 or bool(reference)
-                if not values['mrw_pending']:
+                if not values['mrw_pending'] and original_number:
+                    error = gettext(
+                        'carrier_send_shipments_mrw.msg_mrw_not_modified',
+                        name=shipment.rec_name)
+                elif not values['mrw_pending']:
                     error = gettext(
                         'carrier_send_shipments_mrw.msg_mrw_not_send',
                         name=shipment.rec_name)
-                elif status == 1 and request:
+                elif status == 1 and request and not reference:
                     error = gettext(
                         'carrier_send_shipments_mrw.msg_mrw_accepted',
                         name=shipment.rec_name)
@@ -210,9 +247,12 @@ class ShipmentOut(metaclass=PoolMeta):
                 continue
 
             values.update({
+                'carrier_tracking_label': None,
+                'carrier_printed': False,
+                })
+            if not original_number:
+                values.update({
                     'carrier_tracking_ref': reference,
-                    'carrier_tracking_label': None,
-                    'carrier_printed': False,
                     'carrier_service': service.id,
                     'carrier_delivery': True,
                     'carrier_send_date': cls.get_carrier_date(),
