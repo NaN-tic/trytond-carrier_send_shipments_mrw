@@ -2,6 +2,10 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=utf-8\n"
 
+msgctxt "field:carrier.api,mrw_cod_fee_payer:"
+msgid "Cash on Delivery Fee Payer"
+msgstr "Comissió per pagament contra reemborsament"
+
 msgctxt "field:carrier.api,mrw_department:"
 msgid "Department"
 msgstr "Departament"
@@ -86,6 +90,14 @@ msgstr "La destinació de l’albarà \"%(name)s\" ha de ser Espanya, Portugal, 
 msgctxt "model:ir.message,text:msg_no_customer_phone"
 msgid "Shipment \"%(name)s\" has no customer phone number"
 msgstr "L’albarà \"%(name)s\" no té cap telèfon de client."
+
+msgctxt "selection:carrier.api,mrw_cod_fee_payer:"
+msgid "Recipient"
+msgstr "Destinatari"
+
+msgctxt "selection:carrier.api,mrw_cod_fee_payer:"
+msgid "Sender"
+msgstr "Remitent"
 
 msgctxt "view:carrier.api:"
 msgid "MRW"
